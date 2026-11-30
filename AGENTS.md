@@ -266,8 +266,10 @@ moving to Play means a new package and a reinstall anyway.
    version, no `application-debuggable` and all three ABIs. Install it on an
    emulator: logcat says `MOB_RELEASE=1` and `/proc/net/tcp` has no listener
    on 4369 (0x1111) or 9100 (0x238C).
-4. `gh release create v<version> --title "Bezalel <version>"` with the APK
-   copied to `Bezalel.apk`, then check the latest/download URL above.
+4. `cp android/app/build/outputs/apk/release/app-release.apk /tmp/Bezalel.apk`,
+   then `gh release create v<version> /tmp/Bezalel.apk --title "Bezalel
+   <version>" --notes "…"` (the asset must be named `Bezalel.apk`), and
+   check that the latest/download URL above serves it.
 
 Signing: `android/upload_jks.keystore` (alias `bezalel-upload`) and
 `android/keystore.properties` in Kevin's checkout (both gitignored); the
