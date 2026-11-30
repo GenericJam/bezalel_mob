@@ -11,10 +11,10 @@
 <plist version="1.0">
 <dict>
     <key>application-identifier</key>
-    <string>com.example.bezalel</string>
+    <string>com.genericjam.bezalel</string>
     <key>keychain-access-groups</key>
     <array>
-        <string>com.example.bezalel</string>
+        <string>com.genericjam.bezalel</string>
     </array>
 </dict>
 </plist>
