@@ -13,6 +13,13 @@ config :mob_dev,
   # Path to the mob library repo (native source files for iOS/Android builds).
   mob_dir: Path.join(File.cwd!(), "deps/mob"),
 
+  # iOS has its own bundle id (TestFlight; App Store Connect team
+  # Q89CW299G8): com.example.* isn't ours to ship. Android keeps
+  # com.example.bezalel for now (bezalel-lac.2). Change
+  # ios/simulator_entitlements.plist with it.
+  ios_bundle_id: "com.genericjam.bezalel",
+  ios_team_id: "Q89CW299G8",
+
   # Path to your Elixir lib dir (e.g. ~/.local/share/mise/installs/elixir/1.18.4-otp-28/lib).
   elixir_lib:
     System.get_env("MOB_ELIXIR_LIB", :code.lib_dir(:elixir) |> to_string() |> Path.dirname()),

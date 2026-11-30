@@ -236,11 +236,61 @@ CI (`.github/workflows/test.yml`) runs the same gate on every push and PR.
 
 ## Releases
 
-Bezalel isn't published to a store yet; store readiness is epic
-`bezalel-lac` (bundle id, iCloud backup, review notes). Framework releases
-(mob, mob_dev, mob_new) follow mob's RELEASE.md and need Kevin's go-ahead.
-Study data releases: `data/scripts/publish.py` (immutable `packs/v<N>/`, the
-manifest last).
+Bezalel isn't in a store yet; store readiness is epic `bezalel-lac` (bundle
+id, iCloud backup, review notes). Framework releases (mob, mob_dev,
+mob_new) follow mob's RELEASE.md and need Kevin's go-ahead. Study data
+releases: `data/scripts/publish.py` (immutable `packs/v<N>/`, the manifest
+last).
+
+### iOS (TestFlight)
+
+iOS has its own bundle id, `com.genericjam.bezalel` (`ios_bundle_id` in
+`mob.exs`, simulator builds too: `ios/simulator_entitlements.plist` follows
+it); Android is still `com.example.bezalel` (`bezalel-lac.2`). App Store
+Connect app "Bezalel", id 6841023445, SKU `bezalel`, team Q89CW299G8.
+TestFlight groups: "Internal" (every build, Kevin) and "Public" (external,
+public link https://testflight.apple.com/join/yCF6hg93, which
+study.genericjam.com's home page links to). Test information, the beta
+review contact and notes, and the privacy policy
+(https://study.genericjam.com/privacy, in bezalel_ca) are set on the app.
+
+1. Bump `CFBundleVersion` in `ios/Info.plist` above every build App Store
+   Connect has seen (it refuses a number twice); `CFBundleShortVersionString`
+   follows `version` in `mix.exs` by hand.
+2. `mise exec -- mix mob.release --ios` → `_build/mob_release/Bezalel.ipa`,
+   signed with the Apple Distribution certificate and the "Bezalel App
+   Store" profile (auto-detected; it expires 2027-05-02 with the
+   certificate). It links `priv/generated/driver_tab_ios.c`: run `mix
+   mob.regen_driver_tab --format c` after adding or removing a NIF plugin
+   and commit both C tables. It also reformats
+   `priv/generated/mob_plugins.exs`; `git checkout` that.
+3. `mise exec -- mix mob.publish --ios` uploads it, with the App Store
+   Connect API key from the gitignored `mob.local.exs` (`config :mob_dev,
+   app_store_connect: [key_id:, issuer_id:, key_path:]`, the GenericJam
+   team key, as in fmutate). Apple processes it for 5–30 minutes;
+   "Internal" gets it automatically.
+4. For "Public": add the build to the group and submit it for Beta App
+   Review (App Store Connect, or the API's `betaGroups/<id>/relationships/builds`
+   and `betaAppReviewSubmissions`). Apple reviews the first build of a
+   version (about a day); later builds of it usually pass automatically.
+
+A release build has no Erlang distribution and none of Mob's test-harness
+NIFs (`:mob_nif.screen_info/0` etc.; `Bezalel.Images.screen/0` rescues it),
+and keeps only the usage strings in `ios/Info.plist` (mob_dev doesn't merge
+the plugins' keys into it): keep every one there.
+
+Export compliance: `ITSAppUsesNonExemptEncryption` is false, on this basis,
+not by analogy with other apps. Bezalel implements industry-standard
+algorithms outside Apple's OS (TLS, and the link's X25519, Ed25519 and
+AES-256-GCM through OTP's `:crypto`), no proprietary ones. Apple's
+documentation matrix asks nothing for that case except a French encryption
+declaration when the app is on the App Store in France, and the API refuses
+to create an encryption declaration unless the app is proprietary or on the
+French store (tried 2026-11-30). Before any App Store release in France:
+upload the French declaration, set the key to true and add
+`ITSEncryptionExportComplianceCode`. The App Store Connect API can't create
+an app record or accept a new developer agreement (403 "requires an
+in-effect agreement"): those are Kevin's, on the website.
 
 ## Where Mob's docs are
 
@@ -634,7 +684,7 @@ loading with `start_async/3` / `handle_async/3`), `components`, `events`,
     version not checked; "Check for updates" hashes it and keeps it if it
     matches the published one.
     - Android (debug build): `adb -s <serial> push data/out/core.sqlite /data/local/tmp/ && adb -s <serial> shell "run-as com.example.bezalel mkdir -p files/packs && run-as com.example.bezalel cp /data/local/tmp/core.sqlite files/packs/ && rm /data/local/tmp/core.sqlite"`
-    - iOS simulator: `d=$(xcrun simctl get_app_container <udid> com.example.bezalel data) && mkdir -p "$d/Library/Application Support/packs" && cp data/out/core.sqlite "$d/Library/Application Support/packs/"`
+    - iOS simulator: `d=$(xcrun simctl get_app_container <udid> com.genericjam.bezalel data) && mkdir -p "$d/Library/Application Support/packs" && cp data/out/core.sqlite "$d/Library/Application Support/packs/"`
       (check `Bezalel.Study.DB.dir()` on the node if it differs)
     - Remove: Settings → Remove for the optional packs; or
       `run-as com.example.bezalel rm -r files/packs` / `rm -r "$d/Library/Application Support/packs"`
