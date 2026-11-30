@@ -41,8 +41,10 @@ android {
         applicationId "com.example.bezalel"
         minSdk 28
         targetSdk 35
+        // Raise versionCode for every APK handed out (it installs over the
+        // previous one only if higher); versionName follows mix.exs.
         versionCode 1
-        versionName "1.0"
+        versionName "0.1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 

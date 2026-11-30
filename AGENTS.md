@@ -242,6 +242,43 @@ mob_new) follow mob's RELEASE.md and need Kevin's go-ahead. Study data
 releases: `data/scripts/publish.py` (immutable `packs/v<N>/`, the manifest
 last).
 
+### Android (APK on GitHub)
+
+No Play Store yet: Android users install the signed APK attached to the
+newest GitHub release of this repo as `Bezalel.apk`, which
+study.genericjam.com links as
+https://github.com/GenericJam/bezalel_mob/releases/latest/download/Bezalel.apk
+(so every release must attach it under exactly that name). The package is
+still `com.example.bezalel` (`bezalel-lac.2`): mob_dev launches
+`<applicationId>/.MainActivity`, so a different applicationId needs the
+Kotlin package and JNI names moved too. Play rejects `com.example.*`, so
+moving to Play means a new package and a reinstall anyway.
+
+1. Bump `versionCode` in `android/app/build.gradle` (an APK installs over
+   the previous one only if higher); `versionName` follows `mix.exs`.
+2. `mise exec -- mix mob.release --android` (stages the OTP runtime, BEAMs
+   and `priv/` into `android/app/src/release/assets/otp.zip`, gitignored;
+   `git checkout priv/generated/mob_plugins.exs` after), then
+   `cd android && ./gradlew assembleRelease` →
+   `android/app/build/outputs/apk/release/app-release.apk`.
+3. Check it: `apksigner verify --print-certs` shows `CN=Bezalel,
+   O=GenericJam`, SHA-256 `94a1f8d6…f021b437`; `aapt dump badging` shows the
+   version, no `application-debuggable` and all three ABIs. Install it on an
+   emulator: logcat says `MOB_RELEASE=1` and `/proc/net/tcp` has no listener
+   on 4369 (0x1111) or 9100 (0x238C).
+4. `cp android/app/build/outputs/apk/release/app-release.apk /tmp/Bezalel.apk`,
+   then `gh release create v<version> /tmp/Bezalel.apk --title "Bezalel
+   <version>" --notes "…"` (the asset must be named `Bezalel.apk`), and
+   check that the latest/download URL above serves it.
+
+Signing: `android/upload_jks.keystore` (alias `bezalel-upload`) and
+`android/keystore.properties` in Kevin's checkout (both gitignored); the
+passphrase is also in the macOS Keychain as
+`bezalel-android-upload-keystore`. Keep both backed up: an update signed
+with another key won't install over this one. A release APK sets
+`MOB_RELEASE=1` (`MainActivity`, MOB-510), so it starts no Erlang
+distribution and can't be driven by `mob.connect`; test on a dev build.
+
 ### iOS (TestFlight)
 
 iOS has its own bundle id, `com.genericjam.bezalel` (`ios_bundle_id` in
